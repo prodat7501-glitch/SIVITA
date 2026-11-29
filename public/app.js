@@ -833,34 +833,81 @@ function closeProfileModal() {
   $("profile-modal").classList.add("hidden");
 }
 
-/* ==================== EXPORT CSV & EXCEL ==================== */
+/* ==================== EXPORT CSV & EXCEL (SESUAI FILTER & KOLOM AKTIF) ==================== */
+const EXPORT_COL_DEFS = [
+  { key: "provinsi", header: "PROVINSI", get: (r) => String(r.provinsi || "") },
+  { key: "kab_kota", header: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
+  { key: "kecamatan", header: "KECAMATAN", get: (r) => String(r.kecamatan || "") },
+  { key: "kelurahan", header: "KELURAHAN", get: (r) => String(r.kelurahan || "") },
+  { key: "nkk", header: "NKK", get: (r) => String(r.nkk || "") },
+  { key: "nik", header: "NIK", get: (r) => String(r.nik || "") },
+  { key: "nama", header: "NAMA", get: (r) => String(r.nama || "") },
+  { key: "tempat_lahir", header: "TEMPAT_LAHIR", get: (r) => String(r.tempat_lahir || "") },
+  { key: "tanggal_lahir", header: "TANGGAL_LAHIR", get: (r) => String(r.tanggal_lahir || "") },
+  { key: "sts_kawin", header: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
+  { key: "kelamin", header: "KELAMIN", get: (r) => String(r.kelamin || "") },
+  { key: "alamat", header: "ALAMAT", get: (r) => String(r.alamat || "") },
+  { key: "rt", header: "RT", get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan) },
+  { key: "rw", header: "RW", get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan) },
+  { key: "updated_at", header: "UPDATED_AT", get: (r) => String(r.updated_at || "") },
+  { key: "kategori_data", header: "KATEGORI_DATA", get: (r) => String(r.kategori_data || "") },
+  { key: "status", header: "STATUS", get: (r) => String(r.status || "") },
+  { key: "kesimpulan", header: "KESIMPULAN", get: (r) => String(r.kesimpulan || "") },
+];
+
+function getActiveFilterSummary() {
+  const tags = [];
+  const fKat = $("filter-kategori") ? $("filter-kategori").value : "ALL";
+  const fKec = $("filter-kecamatan") ? $("filter-kecamatan").value : "ALL";
+  const fKel = $("filter-kelurahan") ? $("filter-kelurahan").value : "ALL";
+  const fKs = $("filter-kesimpulan") ? $("filter-kesimpulan").value : "ALL";
+  const fSt = $("filter-status") ? $("filter-status").value : "ALL";
+  const fVer = $("filter-verifikasi") ? $("filter-verifikasi").value : "ALL";
+  const q = ($("search-input") ? $("search-input").value : "").trim();
+
+  if (fKat !== "ALL") tags.push(fKat);
+  if (fKec !== "ALL") tags.push(`Kec-${fKec}`);
+  if (fKel !== "ALL") tags.push(`Kel-${fKel}`);
+  if (fKs !== "ALL") tags.push(fKs);
+  if (fSt === "GORONTALO") tags.push("Kab-Gorontalo");
+  else if (fSt === "NON_GORONTALO") tags.push("Luar-Kab-Gorontalo");
+  if (fVer === "DIFF_UNVERIFIED") tags.push("Merah-Belum-Dicek");
+  else if (fVer === "DIFF_ONLY") tags.push("Semua-Berbeda");
+  else if (fVer === "UNVERIFIED") tags.push("Belum-Dicek");
+  else if (fVer === "VERIFIED") tags.push("Sudah-Dicek");
+  if (q) tags.push(`Cari-${q.slice(0, 20)}`);
+  return tags;
+}
+
+function buildExportFilename(ext) {
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const tags = getActiveFilterSummary();
+  const slug = tags
+    .map((t) => t.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, ""))
+    .filter(Boolean)
+    .join("_")
+    .slice(0, 80);
+  return slug ? `SIVITA_${slug}_${dateStr}.${ext}` : `SIVITA_Hasil_DWH_${dateStr}.${ext}`;
+}
+
 function getExportRows() {
-  return filteredRecords.map((r) => ({
-    PROVINSI: r.provinsi || "",
-    "KABUPATEN/KOTA": r.kab_kota || "",
-    KECAMATAN: r.kecamatan || "",
-    KELURAHAN: r.kelurahan || "",
-    NKK: r.nkk || "",
-    NIK: r.nik || "",
-    NAMA: r.nama || "",
-    TEMPAT_LAHIR: r.tempat_lahir || "",
-    TANGGAL_LAHIR: r.tanggal_lahir || "",
-    STS_KAWIN: r.sts_kawin || "",
-    KELAMIN: r.kelamin || "",
-    ALAMAT: r.alamat || "",
-    RT: formatRtRw3Digit(r.rt, r.kesimpulan),
-    RW: formatRtRw3Digit(r.rw, r.kesimpulan),
-    UPDATED_AT: r.updated_at || "",
-    KATEGORI_DATA: r.kategori_data || "",
-    STATUS: r.status || "",
-    KESIMPULAN: r.kesimpulan || "",
-    VERIFIKASI: r.verified_info || "",
-  }));
+  // Hormati pilihan 'Atur Kolom' jika operator menyembunyikan sebagian kolom; jika 0 kolom dipilih, ekspor seluruh kolom
+  const activeDefs = EXPORT_COL_DEFS.filter((c) => visibleCols.has(c.key));
+  const defsToUse = activeDefs.length > 0 ? activeDefs : EXPORT_COL_DEFS;
+
+  return filteredRecords.map((r) => {
+    const obj = {};
+    defsToUse.forEach((c) => {
+      obj[c.header] = c.get(r);
+    });
+    obj.VERIFIKASI = String(r.verified_info || "");
+    return obj;
+  });
 }
 
 function downloadCsv() {
   const rows = getExportRows();
-  if (!rows.length) return showBanner("Tidak ada data untuk diunduh.", true);
+  if (!rows.length) return showBanner("Tidak ada data yang cocok dengan filter untuk diunduh.", true);
   const headers = Object.keys(rows[0]);
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [headers.map(esc).join(",")];
@@ -868,20 +915,28 @@ function downloadCsv() {
   const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `SIVITA_Hasil_DWH_${new Date().toISOString().slice(0, 10)}.csv`;
+  const fname = buildExportFilename("csv");
+  a.download = fname;
   a.click();
+  const tags = getActiveFilterSummary();
+  const filterNote = tags.length ? ` (${tags.join(" • ")})` : " (Semua Data)";
+  showBanner(`Berhasil mengunduh ${rows.length.toLocaleString("id-ID")} data CSV${filterNote}.`);
 }
 
 function downloadExcel() {
   const rows = getExportRows();
-  if (!rows.length) return showBanner("Tidak ada data untuk diunduh.", true);
+  if (!rows.length) return showBanner("Tidak ada data yang cocok dengan filter untuk diunduh.", true);
   if (typeof XLSX === "undefined") {
     return showBanner("Library Excel (SheetJS) belum termuat. Silakan coba Download CSV.", true);
   }
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Hasil_DWH");
-  XLSX.writeFile(wb, `SIVITA_Hasil_DWH_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  const fname = buildExportFilename("xlsx");
+  XLSX.writeFile(wb, fname);
+  const tags = getActiveFilterSummary();
+  const filterNote = tags.length ? ` (${tags.join(" • ")})` : " (Semua Data)";
+  showBanner(`Berhasil mengunduh ${rows.length.toLocaleString("id-ID")} data Excel${filterNote}.`);
 }
 
 /* ==================== EVENT LISTENERS ==================== */
