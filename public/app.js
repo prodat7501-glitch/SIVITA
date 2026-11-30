@@ -300,10 +300,14 @@ async function loadData() {
 
 function getRecapScopeRecords() {
   const fKategori = $("filter-kategori") ? $("filter-kategori").value : "ALL";
+  const fProvinsi = $("filter-provinsi") ? $("filter-provinsi").value : "ALL";
+  const fKabupaten = $("filter-kabupaten") ? $("filter-kabupaten").value : "ALL";
   const fKecamatan = $("filter-kecamatan") ? $("filter-kecamatan").value : "ALL";
   const fKelurahan = $("filter-kelurahan") ? $("filter-kelurahan").value : "ALL";
   return allRecords.filter((r) => {
     if (fKategori !== "ALL" && String(r.kategori_data || "").trim() !== fKategori) return false;
+    if (fProvinsi !== "ALL" && String(r.provinsi || "").trim().toUpperCase() !== fProvinsi) return false;
+    if (fKabupaten !== "ALL" && String(r.kab_kota || "").trim().toUpperCase() !== fKabupaten) return false;
     if (fKecamatan !== "ALL" && String(r.kecamatan || "").trim().toUpperCase() !== fKecamatan) return false;
     if (fKelurahan !== "ALL" && String(r.kelurahan || "").trim().toUpperCase() !== fKelurahan) return false;
     return true;
@@ -375,18 +379,79 @@ function updateKpis() {
   });
 }
 
+function populateKabupatenFilter() {
+  const provSel = $("filter-provinsi");
+  const kabSel = $("filter-kabupaten");
+  if (!kabSel) return;
+  const selProv = provSel ? provSel.value : "ALL";
+  const prevKab = kabSel.value;
+
+  const kabSet = new Set();
+  allRecords.forEach((r) => {
+    const p = String(r.provinsi || "").trim().toUpperCase();
+    const kab = String(r.kab_kota || "").trim().toUpperCase();
+    if (!kab) return;
+    if (selProv !== "ALL" && p !== selProv) return;
+    kabSet.add(kab);
+  });
+
+  const sortedKab = Array.from(kabSet).sort((a, b) => a.localeCompare(b, "id"));
+  kabSel.innerHTML =
+    `<option value="ALL">Semua Kabupaten/Kota</option>` +
+    sortedKab.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+  kabSel.value = kabSet.has(prevKab) ? prevKab : "ALL";
+  populateKecamatanFilter();
+}
+
+function populateKecamatanFilter() {
+  const provSel = $("filter-provinsi");
+  const kabSel = $("filter-kabupaten");
+  const kecSel = $("filter-kecamatan");
+  if (!kecSel) return;
+  const selProv = provSel ? provSel.value : "ALL";
+  const selKab = kabSel ? kabSel.value : "ALL";
+  const prevKec = kecSel.value;
+
+  const kecSet = new Set();
+  allRecords.forEach((r) => {
+    const p = String(r.provinsi || "").trim().toUpperCase();
+    const kab = String(r.kab_kota || "").trim().toUpperCase();
+    const k = String(r.kecamatan || "").trim().toUpperCase();
+    if (!k) return;
+    if (selProv !== "ALL" && p !== selProv) return;
+    if (selKab !== "ALL" && kab !== selKab) return;
+    kecSet.add(k);
+  });
+
+  const sortedKec = Array.from(kecSet).sort((a, b) => a.localeCompare(b, "id"));
+  kecSel.innerHTML =
+    `<option value="ALL">Semua Kecamatan</option>` +
+    sortedKec.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+
+  kecSel.value = kecSet.has(prevKec) ? prevKec : "ALL";
+  populateKelurahanFilter();
+}
+
 function populateKelurahanFilter() {
+  const provSel = $("filter-provinsi");
+  const kabSel = $("filter-kabupaten");
   const kecSel = $("filter-kecamatan");
   const kelSel = $("filter-kelurahan");
   if (!kecSel || !kelSel) return;
+  const selProv = provSel ? provSel.value : "ALL";
+  const selKab = kabSel ? kabSel.value : "ALL";
   const selectedKec = kecSel.value;
   const prevKel = kelSel.value;
 
   const kelSet = new Set();
   allRecords.forEach((r) => {
+    const p = String(r.provinsi || "").trim().toUpperCase();
+    const kab = String(r.kab_kota || "").trim().toUpperCase();
     const k = String(r.kecamatan || "").trim().toUpperCase();
     const kel = String(r.kelurahan || "").trim().toUpperCase();
     if (!kel) return;
+    if (selProv !== "ALL" && p !== selProv) return;
+    if (selKab !== "ALL" && kab !== selKab) return;
     if (selectedKec !== "ALL" && k !== selectedKec) return;
     kelSet.add(kel);
   });
@@ -415,27 +480,35 @@ function populateWilayahFilters() {
     katSel.value = katSet.has(prevKat) ? prevKat : "ALL";
   }
 
-  const kecSel = $("filter-kecamatan");
-  if (!kecSel) return;
-  const prevKec = kecSel.value;
+  const provSel = $("filter-provinsi");
+  if (provSel) {
+    const prevProv = provSel.value;
+    const provSet = new Set();
+    allRecords.forEach((r) => {
+      const p = String(r.provinsi || "").trim().toUpperCase();
+      if (p) provSet.add(p);
+    });
+    const sortedProv = Array.from(provSet).sort((a, b) => a.localeCompare(b, "id"));
+    provSel.innerHTML =
+      `<option value="ALL">Semua Provinsi</option>` +
+      sortedProv.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    provSel.value = provSet.has(prevProv) ? prevProv : "ALL";
+  }
 
-  const kecSet = new Set();
-  allRecords.forEach((r) => {
-    const k = String(r.kecamatan || "").trim().toUpperCase();
-    if (k) kecSet.add(k);
-  });
-
-  const sortedKec = Array.from(kecSet).sort((a, b) => a.localeCompare(b, "id"));
-  kecSel.innerHTML =
-    `<option value="ALL">Semua Kecamatan</option>` +
-    sortedKec.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
-
-  kecSel.value = kecSet.has(prevKec) ? prevKec : "ALL";
-  populateKelurahanFilter();
+  populateKabupatenFilter();
 }
 
 function syncActiveFilterStyles() {
-  ["filter-kategori", "filter-kecamatan", "filter-kelurahan", "filter-kesimpulan", "filter-status", "filter-verifikasi"].forEach((id) => {
+  [
+    "filter-kategori",
+    "filter-provinsi",
+    "filter-kabupaten",
+    "filter-kecamatan",
+    "filter-kelurahan",
+    "filter-kesimpulan",
+    "filter-status",
+    "filter-verifikasi",
+  ].forEach((id) => {
     const el = $(id);
     if (el) el.classList.toggle("filter-active", el.value !== "ALL");
   });
@@ -450,6 +523,8 @@ function applyFiltersAndRender() {
   updateKpis();
   const q = ($("search-input").value || "").trim().toLowerCase();
   const fKategori = $("filter-kategori") ? $("filter-kategori").value : "ALL";
+  const fProvinsi = $("filter-provinsi") ? $("filter-provinsi").value : "ALL";
+  const fKabupaten = $("filter-kabupaten") ? $("filter-kabupaten").value : "ALL";
   const fKecamatan = $("filter-kecamatan").value;
   const fKelurahan = $("filter-kelurahan").value;
   const fKesimpulan = $("filter-kesimpulan").value;
@@ -458,8 +533,12 @@ function applyFiltersAndRender() {
 
   filteredRecords = allRecords.filter((r) => {
     if (fKategori !== "ALL" && String(r.kategori_data || "").trim() !== fKategori) return false;
+    const rProv = String(r.provinsi || "").trim().toUpperCase();
+    const rKab = String(r.kab_kota || "").trim().toUpperCase();
     const rKec = String(r.kecamatan || "").trim().toUpperCase();
     const rKel = String(r.kelurahan || "").trim().toUpperCase();
+    if (fProvinsi !== "ALL" && rProv !== fProvinsi) return false;
+    if (fKabupaten !== "ALL" && rKab !== fKabupaten) return false;
     if (fKecamatan !== "ALL" && rKec !== fKecamatan) return false;
     if (fKelurahan !== "ALL" && rKel !== fKelurahan) return false;
 
@@ -858,6 +937,8 @@ const EXPORT_COL_DEFS = [
 function getActiveFilterSummary() {
   const tags = [];
   const fKat = $("filter-kategori") ? $("filter-kategori").value : "ALL";
+  const fProv = $("filter-provinsi") ? $("filter-provinsi").value : "ALL";
+  const fKab = $("filter-kabupaten") ? $("filter-kabupaten").value : "ALL";
   const fKec = $("filter-kecamatan") ? $("filter-kecamatan").value : "ALL";
   const fKel = $("filter-kelurahan") ? $("filter-kelurahan").value : "ALL";
   const fKs = $("filter-kesimpulan") ? $("filter-kesimpulan").value : "ALL";
@@ -866,6 +947,8 @@ function getActiveFilterSummary() {
   const q = ($("search-input") ? $("search-input").value : "").trim();
 
   if (fKat !== "ALL") tags.push(fKat);
+  if (fProv !== "ALL") tags.push(`Prov-${fProv}`);
+  if (fKab !== "ALL") tags.push(`Kab-${fKab}`);
   if (fKec !== "ALL") tags.push(`Kec-${fKec}`);
   if (fKel !== "ALL") tags.push(`Kel-${fKel}`);
   if (fKs !== "ALL") tags.push(fKs);
@@ -1067,6 +1150,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   $("search-input").addEventListener("input", applyFiltersAndRender);
   $("filter-kategori").addEventListener("change", applyFiltersAndRender);
+  $("filter-provinsi").addEventListener("change", () => {
+    populateKabupatenFilter();
+    applyFiltersAndRender();
+  });
+  $("filter-kabupaten").addEventListener("change", () => {
+    populateKecamatanFilter();
+    applyFiltersAndRender();
+  });
   $("filter-kecamatan").addEventListener("change", () => {
     populateKelurahanFilter();
     applyFiltersAndRender();
@@ -1078,6 +1169,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("btn-reset-filters").addEventListener("click", () => {
     $("search-input").value = "";
     $("filter-kategori").value = "ALL";
+    $("filter-provinsi").value = "ALL";
+    populateKabupatenFilter();
+    $("filter-kabupaten").value = "ALL";
+    populateKecamatanFilter();
     $("filter-kecamatan").value = "ALL";
     populateKelurahanFilter();
     $("filter-kelurahan").value = "ALL";
