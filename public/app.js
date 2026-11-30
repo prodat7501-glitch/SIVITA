@@ -256,7 +256,33 @@ function isKabupatenGorontalo(kabKota, prov) {
 function enrichKabProvDiffs(records) {
   return records.map((rec) => {
     const ks = String(rec.kesimpulan || "").toUpperCase().trim();
-    if (ks !== "VALID" && ks !== "ANOMALI") return rec;
+    if (ks !== "VALID" && ks !== "ANOMALI") {
+      // Untuk status non-kartu (MENINGGAL, GANDA, NON AKTIF, TIDAK TERDAPAT DALAM DATABASE),
+      // lengkapi seluruh elemen yang kosong langsung dari Basis Data (Sheet1)
+      const m = rec.master || {};
+      const pick = (dwhVal, masterVal, fallback = "") => {
+        const d = String(dwhVal ?? "").trim();
+        if (d && d !== "-") return d;
+        const mv = String(masterVal ?? "").trim();
+        return mv || fallback;
+      };
+      return {
+        ...rec,
+        nkk: pick(rec.nkk, m.nkk),
+        nama: pick(rec.nama, m.nama),
+        tempat_lahir: pick(rec.tempat_lahir, m.tempat_lahir),
+        tanggal_lahir: pick(rec.tanggal_lahir, m.tanggal_lahir),
+        kelamin: pick(rec.kelamin, m.kelamin),
+        sts_kawin: pick(rec.sts_kawin, m.sts_kawin),
+        alamat: pick(rec.alamat, m.alamat),
+        rt: pick(rec.rt, m.rt, "-"),
+        rw: pick(rec.rw, m.rw, "-"),
+        kelurahan: pick(rec.kelurahan, m.kelurahan),
+        kecamatan: pick(rec.kecamatan, m.kecamatan),
+        kab_kota: pick(rec.kab_kota, m.kab_kota, "GORONTALO"),
+        provinsi: pick(rec.provinsi, m.provinsi, "GORONTALO"),
+      };
+    }
 
     const diffs = Array.isArray(rec.diffs) ? [...rec.diffs] : [];
     const hasField = (name) => diffs.some((d) => d.field === name);
