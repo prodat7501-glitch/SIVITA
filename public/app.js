@@ -219,12 +219,42 @@ function showBanner(msg, isError = false) {
   showBanner._t = setTimeout(() => el.classList.add("hidden"), 5000);
 }
 
-/* ==================== AUTH / LOGIN ==================== */
+/* ==================== AUTH / LOGIN & REGISTER ==================== */
+function setAuthMode(mode) {
+  const isReg = mode === "register";
+  const loginForm = $("login-form");
+  const regForm = $("register-form");
+  const roleTabs = document.querySelector(".role-tabs");
+  const titleEl = $("login-modal-title");
+  const subEl = document.querySelector(".welcome-sub");
+
+  if (loginForm) loginForm.classList.toggle("hidden", isReg);
+  if (regForm) regForm.classList.toggle("hidden", !isReg);
+  if (roleTabs) roleTabs.classList.toggle("hidden", isReg);
+  if ($("login-error")) $("login-error").classList.add("hidden");
+  if ($("register-error")) $("register-error").classList.add("hidden");
+  if (isReg && $("login-success")) $("login-success").classList.add("hidden");
+
+  if (titleEl) titleEl.textContent = isReg ? "Daftar Akun User" : "Selamat Datang";
+  if (subEl) {
+    subEl.innerHTML = isReg
+      ? "Lengkapi data sesuai format <strong>Sheet Users</strong> untuk mendaftar."
+      : "Masuk menggunakan akun <strong>Admin</strong> atau <strong>User</strong> Anda.";
+  }
+
+  if (isReg) {
+    if ($("reg-fullname")) $("reg-fullname").focus();
+  } else {
+    if ($("login-password")) $("login-password").focus();
+  }
+}
+
 function openLoginModal() {
   const modal = $("login-modal");
   if (!modal) return;
   modal.classList.remove("hidden");
-  $("login-error").classList.add("hidden");
+  setAuthMode("login");
+  if ($("login-success")) $("login-success").classList.add("hidden");
   const uInput = $("login-username");
   if (uInput) {
     if (!uInput.value) uInput.value = "admin";
@@ -759,8 +789,8 @@ function renderInlineScreenshotPanel(rec) {
     `;
   }
 
-  const isAdmin = currentUser && currentUser.role === "admin";
-  const verifyBtnHtml = isAdmin
+  const canEdit = Boolean(currentUser);
+  const verifyBtnHtml = canEdit
     ? rec.verified
       ? `<button type="button" class="btn btn-xs btn-verified-done" data-toggle-verify="${rec.sheet_row}" data-next-verify="0" title="${escapeHtml(rec.verified_info || "Sudah dicek — klik untuk batalkan")}">✓ Sudah Dicek</button>`
       : `<button type="button" class="btn btn-xs btn-verify" data-toggle-verify="${rec.sheet_row}" data-next-verify="1" title="Tandai data ini sudah diverifikasi sesuai tangkapan layar DWH">✓ Tandai Sudah Dicek</button>`
@@ -795,14 +825,14 @@ function updateBulkBar() {
   const bar = $("bulk-action-bar");
   const selectAll = $("select-all-rows");
   if (!bar) return;
-  const isAdmin = currentUser && currentUser.role === "admin";
-  if (!isAdmin || selectedRows.size === 0) {
+  const canEdit = Boolean(currentUser);
+  if (!canEdit || selectedRows.size === 0) {
     bar.classList.add("hidden");
   } else {
     bar.classList.remove("hidden");
     $("bulk-count-label").textContent = `${selectedRows.size.toLocaleString("id-ID")} data dipilih`;
   }
-  if (selectAll && isAdmin) {
+  if (selectAll && canEdit) {
     const visibleSelectable = filteredRecords.length;
     const checkedVisible = filteredRecords.filter((r) => selectedRows.has(r.sheet_row)).length;
     selectAll.checked = visibleSelectable > 0 && checkedVisible === visibleSelectable;
@@ -861,12 +891,12 @@ function renderTable() {
     return;
   }
 
-  const isAdmin = currentUser && currentUser.role === "admin";
+  const canEdit = Boolean(currentUser);
   const rowsHtml = [];
 
   filteredRecords.forEach((rec, idx) => {
     const isOpen = expandedRows.has(rec.sheet_row);
-    const isSelected = isAdmin && selectedRows.has(rec.sheet_row);
+    const isSelected = canEdit && selectedRows.has(rec.sheet_row);
     const namaDiff = getDiffObj(rec, "NAMA");
     const diffBadge = rec.has_diff
       ? `<span class="diff-pill" title="Terdapat ${rec.diffs.length} elemen berbeda dengan Basis Data">! ${rec.diffs.length}</span>`
@@ -875,10 +905,10 @@ function renderTable() {
       ? `<span class="verified-pill" title="${escapeHtml(rec.verified_info || "Sudah diverifikasi")}">✓ Dicek</span>`
       : "";
 
-    const editBtn = isAdmin
+    const editBtn = canEdit
       ? `<button type="button" class="btn btn-xs btn-edit" data-edit-row="${rec.sheet_row}" title="Edit data ini"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg><span>Edit</span></button>`
       : "";
-    const checkHtml = isAdmin
+    const checkHtml = canEdit
       ? `<input type="checkbox" class="row-check" data-select-row="${rec.sheet_row}" ${isSelected ? "checked" : ""} aria-label="Pilih baris ${idx + 1}" />`
       : "";
     const kelVal = String(rec.kelamin || "-").toUpperCase();
@@ -953,9 +983,9 @@ function renderTable() {
   updateBulkBar();
 }
 
-/* ==================== EDIT MODAL (ADMIN ONLY) ==================== */
+/* ==================== EDIT MODAL (ADMIN & USER) ==================== */
 function openEditModal(sheetRow) {
-  if (!currentUser || currentUser.role !== "admin") return;
+  if (!currentUser) return;
   const rec = allRecords.find((r) => r.sheet_row === sheetRow);
   if (!rec) return;
 
@@ -1243,6 +1273,79 @@ document.addEventListener("DOMContentLoaded", async () => {
       btn.innerHTML = '<span>MASUK</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
     }
   });
+
+  // Switcher Login <-> Daftar Akun User Baru
+  const btnShowReg = $("btn-show-register");
+  if (btnShowReg) btnShowReg.addEventListener("click", () => setAuthMode("register"));
+  const btnShowLog = $("btn-show-login");
+  if (btnShowLog) btnShowLog.addEventListener("click", () => setAuthMode("login"));
+
+  const regForm = $("register-form");
+  if (regForm) {
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = $("register-error");
+      errEl.classList.add("hidden");
+
+      const namaLengkap = $("reg-fullname").value.trim();
+      const username = $("reg-username").value.trim().toLowerCase();
+      const password = $("reg-password").value;
+      const confirmPassword = $("reg-confirm-password").value;
+
+      if (namaLengkap.length < 3) {
+        errEl.textContent = "Nama lengkap minimal 3 karakter.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+        errEl.textContent = "Username harus 3-32 karakter (huruf kecil, angka, titik, garis bawah, atau tanda hubung).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (password.length < 6) {
+        errEl.textContent = "Password minimal 6 karakter.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (password !== confirmPassword) {
+        errEl.textContent = "Konfirmasi password tidak cocok.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      const btn = $("register-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Mendaftarkan...";
+      try {
+        const res = await apiPost(
+          {
+            action: "register",
+            nama_lengkap: namaLengkap,
+            username,
+            password,
+          },
+          false
+        );
+        regForm.reset();
+        setAuthMode("login");
+        $("login-username").value = username;
+        $("login-password").value = "";
+        roleBtns.forEach((b) => b.classList.toggle("active", b.getAttribute("data-fill-role") === "user"));
+        const okEl = $("login-success");
+        if (okEl) {
+          okEl.textContent = res.message || "Pendaftaran berhasil! Silakan masuk menggunakan akun Anda.";
+          okEl.classList.remove("hidden");
+        }
+        $("login-password").focus();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>DAFTAR AKUN</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>';
+      }
+    });
+  }
 
   $("btn-logout").addEventListener("click", () => logout(false));
   $("btn-open-profile").addEventListener("click", openProfileModal);

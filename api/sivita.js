@@ -110,6 +110,39 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  // 1b. Daftar Akun User Baru (publik dari halaman login -> simpan ke Sheet Users sebagai role "user")
+  if (action === "register") {
+    const namaLengkap = String(body.nama_lengkap || body.name || "").trim();
+    const username = String(body.username || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!namaLengkap || namaLengkap.length < 3) {
+      return res.status(400).json({ status: "error", message: "Nama lengkap minimal 3 karakter." });
+    }
+    if (!username || !/^[a-z0-9._-]{3,32}$/.test(username)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Username harus 3-32 karakter (huruf kecil, angka, titik, garis bawah, atau tanda hubung).",
+      });
+    }
+    if (!password || password.length < 6) {
+      return res.status(400).json({ status: "error", message: "Password minimal 6 karakter." });
+    }
+    try {
+      const gasRes = await callGas(webhookUrl, {
+        action: "sivita_register",
+        username,
+        password,
+        name: namaLengkap,
+      });
+      if (gasRes.status !== "success") {
+        return res.status(400).json({ status: "error", message: gasRes.message || "Pendaftaran gagal." });
+      }
+      return res.status(200).json(gasRes);
+    } catch (err) {
+      return res.status(502).json({ status: "error", message: err.message });
+    }
+  }
+
   // Semua aksi lain wajib membawa Bearer token sesi yang valid
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
@@ -162,14 +195,8 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // 4. Edit Data Hasil_DWH (KHUSUS ADMIN — divalidasi di server!)
+  // 4. Edit Data Hasil_DWH (Admin & User yang sudah login)
   if (action === "update_record") {
-    if (session.role !== "admin") {
-      return res.status(403).json({
-        status: "error",
-        message: "Akses ditolak: Hanya akun Admin yang dapat mengedit data.",
-      });
-    }
     try {
       const gasRes = await callGas(webhookUrl, {
         action: "sivita_update_record",
@@ -183,14 +210,8 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // 4b. Tandai / Batalkan Verifikasi Data 1-Klik (KHUSUS ADMIN)
+  // 4b. Tandai / Batalkan Verifikasi Data 1-Klik (Admin & User yang sudah login)
   if (action === "toggle_verify") {
-    if (session.role !== "admin") {
-      return res.status(403).json({
-        status: "error",
-        message: "Akses ditolak: Hanya akun Admin yang dapat memverifikasi data.",
-      });
-    }
     try {
       const gasRes = await callGas(webhookUrl, {
         action: "sivita_toggle_verify",
@@ -204,14 +225,8 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // 4c. Tandai / Batalkan Verifikasi Massal (KHUSUS ADMIN)
+  // 4c. Tandai / Batalkan Verifikasi Massal (Admin & User yang sudah login)
   if (action === "bulk_verify") {
-    if (session.role !== "admin") {
-      return res.status(403).json({
-        status: "error",
-        message: "Akses ditolak: Hanya akun Admin yang dapat memverifikasi data.",
-      });
-    }
     const sheetRows = Array.isArray(body.sheet_rows)
       ? body.sheet_rows.map(Number).filter((n) => Number.isInteger(n) && n >= 2)
       : [];

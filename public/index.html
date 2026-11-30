@@ -154,6 +154,7 @@
             </div>
 
             <div id="login-error" class="alert-error hidden"></div>
+            <div id="login-success" class="alert-success hidden"></div>
 
             <button id="login-submit-btn" type="submit" class="btn btn-primary btn-login-submit">
               <span>MASUK</span>
@@ -162,6 +163,80 @@
                 <polyline points="12 5 19 12 12 19"></polyline>
               </svg>
             </button>
+
+            <div class="auth-switch-row">
+              <span>Belum punya akun operator?</span>
+              <button id="btn-show-register" type="button" class="auth-switch-btn">Daftar</button>
+            </div>
+          </form>
+
+          <!-- FORM DAFTAR USER BARU (MENYIMPAN KE SHEET USERS) -->
+          <form id="register-form" class="hidden" autocomplete="off">
+            <div class="field-group">
+              <label for="reg-fullname">Nama Lengkap</label>
+              <div class="input-with-icon">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <input id="reg-fullname" type="text" placeholder="Contoh: Budi Santoso" minlength="3" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-username">Username</label>
+              <div class="input-with-icon">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path>
+                </svg>
+                <input id="reg-username" type="text" placeholder="Huruf kecil/angka, mis: budi.santoso" minlength="3" maxlength="32" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-password">Password</label>
+              <div class="input-with-icon">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <input id="reg-password" type="password" placeholder="Minimal 6 karakter" minlength="6" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-confirm-password">Konfirmasi Password</label>
+              <div class="input-with-icon">
+                <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <input id="reg-confirm-password" type="password" placeholder="Ulangi password" minlength="6" required />
+              </div>
+            </div>
+
+            <div class="reg-meta-strip">
+              <span>Peran: <strong>USER</strong></span>
+              <span>Status: <strong>AKTIF (YA)</strong></span>
+            </div>
+
+            <div id="register-error" class="alert-error hidden"></div>
+
+            <button id="register-submit-btn" type="submit" class="btn btn-primary btn-login-submit">
+              <span>DAFTAR AKUN</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <line x1="20" y1="8" x2="20" y2="14"></line>
+                <line x1="23" y1="11" x2="17" y2="11"></line>
+              </svg>
+            </button>
+
+            <div class="auth-switch-row">
+              <span>Sudah punya akun?</span>
+              <button id="btn-show-login" type="button" class="auth-switch-btn">Masuk</button>
+            </div>
           </form>
 
           <div class="login-footer">
@@ -457,7 +532,7 @@
               <tr>
                 <th class="sticky-no" data-col="no">
                   <label class="no-check-wrap">
-                    <input id="select-all-rows" type="checkbox" class="row-check admin-only hidden" title="Pilih semua baris yang tampil" />
+                    <input id="select-all-rows" type="checkbox" class="row-check" title="Pilih semua baris yang tampil" />
                     <span>No</span>
                   </label>
                 </th>
