@@ -9,6 +9,7 @@ const STORAGE_USER_KEY = "sivita_session_user";
 const STORAGE_COLS_KEY = "sivita_visible_cols";
 
 const TABLE_COLUMNS = [
+  { key: "dpid", label: "DPID" },
   { key: "nkk", label: "NKK" },
   { key: "nik", label: "NIK" },
   { key: "nama", label: "NAMA" },
@@ -25,7 +26,6 @@ const TABLE_COLUMNS = [
   { key: "kab_kota", label: "KABUPATEN/KOTA" },
   { key: "provinsi", label: "PROVINSI" },
   { key: "updated_at", label: "UPDATED_AT" },
-  { key: "dpid", label: "DPID" },
   { key: "kategori_data", label: "KATEGORI DATA" },
   { key: "kesimpulan", label: "KESIMPULAN" },
   { key: "status", label: "STATUS" },
@@ -72,10 +72,16 @@ function applyColumnVisibility() {
     });
   });
 
-  // Hitung ulang posisi left sticky (No -> NKK -> NIK -> NAMA) jika NKK/NIK disembunyikan
+  // Hitung ulang posisi left sticky (No -> DPID -> NKK -> NIK -> NAMA) jika DPID/NKK/NIK disembunyikan
   let leftPx = 60; // Lebar kolom No
+  const dpidVisible = visibleCols.has("dpid");
   const nkkVisible = visibleCols.has("nkk");
   const nikVisible = visibleCols.has("nik");
+
+  table.querySelectorAll(".sticky-dpid").forEach((el) => {
+    el.style.left = `${leftPx}px`;
+  });
+  if (dpidVisible) leftPx += 104;
 
   table.querySelectorAll(".sticky-nkk").forEach((el) => {
     el.style.left = `${leftPx}px`;
@@ -815,6 +821,7 @@ function renderTable() {
         <td class="sticky-no num-cell" data-col="no">
           <label class="no-check-wrap">${checkHtml}<span>${idx + 1}</span></label>
         </td>
+        <td class="sticky-dpid num-cell" data-col="dpid">${escapeHtml(rec.dpid || (rec.master && rec.master.dpid) || "-")}</td>
         ${tdCell(rec, rec.nkk, "NKK", "sticky-nkk num-cell", "nkk")}
         <td class="sticky-nik num-cell" data-col="nik">${escapeHtml(rec.nik)}</td>
         <td class="sticky-nama nama-cell ${namaDiff ? "cell-diff" : ""}" data-col="nama" title="${namaDiff ? escapeHtml("Basis Data: " + namaDiff.master) : ""}">
@@ -845,7 +852,6 @@ function renderTable() {
         ${tdCell(rec, rec.kab_kota, "KABUPATEN/KOTA", "", "kab_kota")}
         ${tdCell(rec, rec.provinsi, "PROVINSI", "", "provinsi")}
         <td class="num-cell" data-col="updated_at">${escapeHtml(rec.updated_at || "-")}</td>
-        <td class="num-cell" data-col="dpid">${escapeHtml(rec.dpid || (rec.master && rec.master.dpid) || "-")}</td>
         <td data-col="kategori_data">${escapeHtml(rec.kategori_data || "-")}</td>
         <td data-col="kesimpulan">${renderKesimpulanPill(rec.kesimpulan)}</td>
         <td data-col="status">${renderStatusPill(rec.status)}</td>

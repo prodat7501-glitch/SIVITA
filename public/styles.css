@@ -1616,7 +1616,7 @@ body {
   color: #be185d;
 }
 
-/* Freeze Kolom No, NKK, NIK, dan NAMA saat geser ke kanan */
+/* Freeze Kolom No, DPID, NKK, NIK, dan NAMA saat geser ke kanan */
 .sticky-no {
   position: sticky;
   left: 0;
@@ -1627,9 +1627,18 @@ body {
   text-align: center;
 }
 
-.sticky-nkk {
+.sticky-dpid {
   position: sticky;
   left: 60px;
+  z-index: 12;
+  width: 104px;
+  min-width: 104px;
+  max-width: 104px;
+}
+
+.sticky-nkk {
+  position: sticky;
+  left: 164px;
   z-index: 12;
   width: 132px;
   min-width: 132px;
@@ -1638,7 +1647,7 @@ body {
 
 .sticky-nik {
   position: sticky;
-  left: 192px;
+  left: 296px;
   z-index: 12;
   width: 132px;
   min-width: 132px;
@@ -1647,7 +1656,7 @@ body {
 
 .sticky-nama {
   position: sticky;
-  left: 324px;
+  left: 428px;
   z-index: 12;
   min-width: 190px;
   max-width: 240px;
@@ -1656,6 +1665,7 @@ body {
 }
 
 .data-table thead th.sticky-no,
+.data-table thead th.sticky-dpid,
 .data-table thead th.sticky-nkk,
 .data-table thead th.sticky-nik,
 .data-table thead th.sticky-nama {
