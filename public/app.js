@@ -25,6 +25,11 @@ const TABLE_COLUMNS = [
   { key: "kecamatan", label: "KECAMATAN" },
   { key: "kab_kota", label: "KABUPATEN/KOTA" },
   { key: "provinsi", label: "PROVINSI" },
+  { key: "disabilitas", label: "DISABILITAS" },
+  { key: "ektp", label: "EKTP" },
+  { key: "keterangan", label: "KETERANGAN" },
+  { key: "sumber", label: "SUMBER" },
+  { key: "tps", label: "TPS" },
   { key: "updated_at", label: "UPDATED_AT" },
   { key: "kategori_data", label: "KATEGORI DATA" },
   { key: "kesimpulan", label: "KESIMPULAN" },
@@ -40,12 +45,19 @@ function loadVisibleCols() {
       const validKeys = new Set(TABLE_COLUMNS.map((c) => c.key));
       const filtered = saved.filter((k) => validKeys.has(k));
       visibleCols = new Set(filtered);
-      // Tampilkan kolom baru DPID secara otomatis sekali bagi pengguna lama
+      // Tampilkan kolom baru secara otomatis sekali bagi pengguna lama
+      let changed = false;
       if (!localStorage.getItem("sivita_cols_migrated_dpid")) {
         visibleCols.add("dpid");
         localStorage.setItem("sivita_cols_migrated_dpid", "1");
-        saveVisibleCols();
+        changed = true;
       }
+      if (!localStorage.getItem("sivita_cols_migrated_v3_basis")) {
+        ["disabilitas", "ektp", "keterangan", "sumber", "tps"].forEach((k) => visibleCols.add(k));
+        localStorage.setItem("sivita_cols_migrated_v3_basis", "1");
+        changed = true;
+      }
+      if (changed) saveVisibleCols();
       return;
     }
   } catch {}
@@ -877,6 +889,11 @@ function renderTable() {
         ${tdCell(rec, rec.kecamatan, "KECAMATAN", "", "kecamatan")}
         ${tdCell(rec, rec.kab_kota, "KABUPATEN/KOTA", "", "kab_kota")}
         ${tdCell(rec, rec.provinsi, "PROVINSI", "", "provinsi")}
+        <td data-col="disabilitas">${escapeHtml(rec.disabilitas || (rec.master && rec.master.disabilitas) || "-")}</td>
+        <td data-col="ektp">${escapeHtml(rec.ektp || (rec.master && rec.master.ektp) || "-")}</td>
+        <td data-col="keterangan">${escapeHtml(rec.keterangan || (rec.master && rec.master.keterangan) || "-")}</td>
+        <td data-col="sumber">${escapeHtml(rec.sumber || (rec.master && rec.master.sumber) || "-")}</td>
+        <td class="num-cell" data-col="tps">${escapeHtml(rec.tps || (rec.master && rec.master.tps) || "-")}</td>
         <td class="num-cell" data-col="updated_at">${escapeHtml(rec.updated_at || "-")}</td>
         <td data-col="kategori_data">${escapeHtml(rec.kategori_data || "-")}</td>
         <td data-col="kesimpulan">${renderKesimpulanPill(rec.kesimpulan)}</td>
@@ -953,32 +970,36 @@ function closeProfileModal() {
   $("profile-modal").classList.add("hidden");
 }
 
-/* ==================== EXPORT CSV & EXCEL (SESUAI FILTER, KOLOM AKTIF & PENANDA MERAH) ==================== */
+/* ==================== EXPORT CSV & EXCEL (URUTAN KOLOM WAJIB + FILTER AKTIF + PENANDA MERAH) ==================== */
 const EXPORT_COL_DEFS = [
-  { key: "dpid", header: "DPID", diffField: null, get: (r) => String(r.dpid || (r.master && r.master.dpid) || "") },
   { key: "provinsi", header: "PROVINSI", diffField: "PROVINSI", get: (r) => String(r.provinsi || "") },
-  { key: "kab_kota", header: "KABUPATEN/KOTA", diffField: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
+  { key: "kab_kota", header: "KABUPATEN", diffField: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
   { key: "kecamatan", header: "KECAMATAN", diffField: "KECAMATAN", get: (r) => String(r.kecamatan || "") },
   { key: "kelurahan", header: "KELURAHAN", diffField: "KELURAHAN", get: (r) => String(r.kelurahan || "") },
+  { key: "dpid", header: "DPID", diffField: null, get: (r) => String(r.dpid || (r.master && r.master.dpid) || "") },
   { key: "nkk", header: "NKK", diffField: "NKK", get: (r) => String(r.nkk || "") },
   { key: "nik", header: "NIK", diffField: null, get: (r) => String(r.nik || "") },
   { key: "nama", header: "NAMA", diffField: "NAMA", get: (r) => String(r.nama || "") },
-  { key: "tempat_lahir", header: "TEMPAT_LAHIR", diffField: "TEMPAT_LAHIR", get: (r) => String(r.tempat_lahir || "") },
-  { key: "tanggal_lahir", header: "TANGGAL_LAHIR", diffField: "TANGGAL_LAHIR", get: (r) => String(r.tanggal_lahir || "") },
-  { key: "sts_kawin", header: "STS_KAWIN", diffField: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
+  { key: "tempat_lahir", header: "TEMPAT LAHIR", diffField: "TEMPAT_LAHIR", get: (r) => String(r.tempat_lahir || "") },
+  { key: "tanggal_lahir", header: "TANGGAL LAHIR", diffField: "TANGGAL_LAHIR", get: (r) => String(r.tanggal_lahir || "") },
+  { key: "sts_kawin", header: "STS KAWIN", diffField: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
   { key: "kelamin", header: "KELAMIN", diffField: "KELAMIN", get: (r) => String(r.kelamin || "") },
   { key: "alamat", header: "ALAMAT", diffField: "ALAMAT", get: (r) => String(r.alamat || "") },
   { key: "rt", header: "RT", diffField: null, get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan) },
   { key: "rw", header: "RW", diffField: null, get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan) },
-  { key: "updated_at", header: "UPDATED_AT", diffField: null, get: (r) => String(r.updated_at || "") },
+  { key: "disabilitas", header: "DISABILITAS", diffField: null, get: (r) => String(r.disabilitas || (r.master && r.master.disabilitas) || "") },
+  { key: "ektp", header: "EKTP", diffField: null, get: (r) => String(r.ektp || (r.master && r.master.ektp) || "") },
+  { key: "keterangan", header: "KETERANGAN", diffField: null, get: (r) => String(r.keterangan || (r.master && r.master.keterangan) || "") },
+  { key: "sumber", header: "SUMBER", diffField: null, get: (r) => String(r.sumber || (r.master && r.master.sumber) || "") },
+  { key: "tps", header: "TPS", diffField: null, get: (r) => String(r.tps || (r.master && r.master.tps) || "") },
   { key: "kategori_data", header: "KATEGORI_DATA", diffField: null, get: (r) => String(r.kategori_data || "") },
   { key: "status", header: "STATUS", diffField: null, get: (r) => String(r.status || "") },
   { key: "kesimpulan", header: "KESIMPULAN", diffField: null, get: (r) => String(r.kesimpulan || "") },
 ];
 
 function getActiveExportDefs() {
-  const activeDefs = EXPORT_COL_DEFS.filter((c) => visibleCols.has(c.key));
-  return activeDefs.length > 0 ? activeDefs : EXPORT_COL_DEFS;
+  // Urutan Kolom Wajib saat diunduh (selalu lengkap 23 kolom sesuai standar laporan)
+  return EXPORT_COL_DEFS;
 }
 
 function getActiveFilterSummary() {
@@ -1027,7 +1048,6 @@ function getExportRows() {
     defsToUse.forEach((c) => {
       obj[c.header] = c.get(r);
     });
-    obj.VERIFIKASI = String(r.verified_info || "");
     return obj;
   });
 }
@@ -1056,8 +1076,7 @@ function downloadExcel() {
     return showBanner("Library Excel belum termuat. Silakan coba Download CSV.", true);
   }
 
-  const defsToUse = getActiveExportDefs();
-  const allCols = [...defsToUse, { key: "verifikasi", header: "VERIFIKASI", diffField: null, get: (r) => String(r.verified_info || "") }];
+  const allCols = getActiveExportDefs();
 
   const headerStyle = {
     font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
