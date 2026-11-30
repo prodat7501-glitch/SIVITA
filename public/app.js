@@ -12,6 +12,7 @@ const TABLE_COLUMNS = [
   { key: "nkk", label: "NKK" },
   { key: "nik", label: "NIK" },
   { key: "nama", label: "NAMA" },
+  { key: "aksi", label: "AKSI" },
   { key: "tempat_lahir", label: "TEMPAT_LAHIR" },
   { key: "tanggal_lahir", label: "TANGGAL_LAHIR" },
   { key: "kelamin", label: "KELAMIN" },
@@ -25,7 +26,6 @@ const TABLE_COLUMNS = [
   { key: "provinsi", label: "PROVINSI" },
   { key: "updated_at", label: "UPDATED_AT" },
   { key: "kategori_data", label: "KATEGORI DATA" },
-  { key: "aksi", label: "AKSI" },
   { key: "kesimpulan", label: "KESIMPULAN" },
   { key: "status", label: "STATUS" },
 ];
@@ -737,6 +737,15 @@ function renderTable() {
             ${verifiedBadge}
           </div>
         </td>
+        <td class="aksi-cell" data-col="aksi">
+          <div class="row-actions">
+            ${editBtn}
+            <button type="button" class="btn btn-xs btn-ss ${isOpen ? "btn-ss-open" : ""}" data-toggle-ss="${rec.sheet_row}">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <span>${isOpen ? "Tutup DWH" : "Lihat DWH"}</span>
+            </button>
+          </div>
+        </td>
         ${tdCell(rec, rec.tempat_lahir, "TEMPAT_LAHIR", "", "tempat_lahir")}
         ${tdCell(rec, rec.tanggal_lahir, "TANGGAL_LAHIR", "num-cell", "tanggal_lahir")}
         ${kelCellHtml}
@@ -750,15 +759,6 @@ function renderTable() {
         ${tdCell(rec, rec.provinsi, "PROVINSI", "", "provinsi")}
         <td class="num-cell" data-col="updated_at">${escapeHtml(rec.updated_at || "-")}</td>
         <td data-col="kategori_data">${escapeHtml(rec.kategori_data || "-")}</td>
-        <td class="aksi-cell" data-col="aksi">
-          <div class="row-actions">
-            ${editBtn}
-            <button type="button" class="btn btn-xs btn-ss ${isOpen ? "btn-ss-open" : ""}" data-toggle-ss="${rec.sheet_row}">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <span>${isOpen ? "Tutup DWH" : "Lihat DWH"}</span>
-            </button>
-          </div>
-        </td>
         <td data-col="kesimpulan">${renderKesimpulanPill(rec.kesimpulan)}</td>
         <td data-col="status">${renderStatusPill(rec.status)}</td>
       </tr>
