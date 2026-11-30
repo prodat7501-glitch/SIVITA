@@ -238,7 +238,7 @@ function setAuthMode(mode) {
   if (titleEl) titleEl.textContent = isReg ? "Daftar Akun User" : "Selamat Datang";
   if (subEl) {
     subEl.innerHTML = isReg
-      ? "Lengkapi data sesuai format <strong>Sheet Users</strong> untuk mendaftar."
+      ? "Lengkapi data di bawah ini untuk membuat akun baru."
       : "Masuk menggunakan akun <strong>Admin</strong> atau <strong>User</strong> Anda.";
   }
 
