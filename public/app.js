@@ -138,14 +138,30 @@ const selectedRows = new Set(); // sheet_row yang dicentang admin untuk verifika
 
 const $ = (id) => document.getElementById(id);
 
-function shouldNormalizeRtRw(kesimpulan) {
+function isSpecialNonCardText(text) {
+  const s = String(text || "").toUpperCase().trim();
+  if (!s) return false;
+  return (
+    s.includes("GANDA") ||
+    s.includes("MENINGGAL") ||
+    s.includes("TIDAK AKTIF") ||
+    s.includes("NON AKTIF") ||
+    s.includes("NONAKTIF") ||
+    s.includes("TIDAK DITEMUKAN") ||
+    s.includes("TIDAK TERDAFTAR") ||
+    s.includes("TIDAK TERDAPAT")
+  );
+}
+
+function shouldNormalizeRtRw(kesimpulan, statusText = "") {
+  if (isSpecialNonCardText(statusText) || isSpecialNonCardText(kesimpulan)) return false;
   const k = String(kesimpulan || "").toUpperCase().trim();
   return k === "VALID" || k === "ANOMALI" || k === "UBAH ALAMAT" || k === "TMS";
 }
 
-function formatRtRw3Digit(val, kesimpulan) {
+function formatRtRw3Digit(val, kesimpulan, statusText = "") {
   const s = String(val ?? "").trim();
-  if (!shouldNormalizeRtRw(kesimpulan)) {
+  if (!shouldNormalizeRtRw(kesimpulan, statusText)) {
     return !s || s === "-" || s === "000" ? "-" : s;
   }
   if (!s || s === "-") return "000";
@@ -275,11 +291,10 @@ function classifyKesimpulanFromDiffs(diffs) {
 
 function enrichKabProvDiffs(records) {
   return records.map((rec) => {
-    const ks = String(rec.kesimpulan || "").toUpperCase().trim();
-    const isCardStatus = ks === "VALID" || ks === "ANOMALI" || ks === "UBAH ALAMAT" || ks === "TMS";
-    if (!isCardStatus) {
-      // Untuk status non-kartu (MENINGGAL, GANDA, NON AKTIF, TIDAK TERDAPAT DALAM DATABASE),
-      // lengkapi seluruh elemen yang kosong langsung dari Basis Data (Sheet1)
+    const isSpecial = isSpecialNonCardText(rec.status) || isSpecialNonCardText(rec.kesimpulan);
+    if (isSpecial) {
+      // Status MENINGGAL, GANDA, NON AKTIF, TIDAK TERDAPAT DALAM DATABASE -> Kesimpulan TMS
+      // dan seluruh elemen kosong dilengkapi dari Basis Data (Sheet1)
       const m = rec.master || {};
       const pick = (dwhVal, masterVal, fallback = "") => {
         const d = String(dwhVal ?? "").trim();
@@ -289,6 +304,9 @@ function enrichKabProvDiffs(records) {
       };
       return {
         ...rec,
+        diffs: [],
+        has_diff: false,
+        kesimpulan: "TMS",
         nkk: pick(rec.nkk, m.nkk),
         nama: pick(rec.nama, m.nama),
         tempat_lahir: pick(rec.tempat_lahir, m.tempat_lahir),
@@ -406,16 +424,12 @@ function updateKpis() {
   $("kpi-diff-sub").textContent = `${diffUnverified.toLocaleString("id-ID")} belum dicek • ${diffVerified.toLocaleString("id-ID")} sudah dicek`;
   $("kpi-diff-bar").style.width = `${pct(diff)}%`;
 
-  // Update 8 Kartu Rekap Kesimpulan (VALID, ANOMALI, UBAH ALAMAT, TMS, GANDA, MENINGGAL, NON AKTIF, TIDAK ADA DI DB)
+  // Update 4 Kartu Rekap Kesimpulan (VALID, ANOMALI, UBAH ALAMAT, TMS)
   const ksCounts = {
     VALID: 0,
     ANOMALI: 0,
     "UBAH ALAMAT": 0,
     TMS: 0,
-    GANDA: 0,
-    MENINGGAL: 0,
-    "NON AKTIF": 0,
-    "TIDAK TERDAPAT DALAM DATABASE": 0,
   };
   scope.forEach((r) => {
     const k = String(r.kesimpulan || "").toUpperCase().trim();
@@ -429,10 +443,6 @@ function updateKpis() {
     ["ANOMALI", "ks-count-anomali", "ks-pct-anomali"],
     ["UBAH ALAMAT", "ks-count-ubah", "ks-pct-ubah"],
     ["TMS", "ks-count-tms", "ks-pct-tms"],
-    ["GANDA", "ks-count-ganda", "ks-pct-ganda"],
-    ["MENINGGAL", "ks-count-meninggal", "ks-pct-meninggal"],
-    ["NON AKTIF", "ks-count-nonaktif", "ks-pct-nonaktif"],
-    ["TIDAK TERDAPAT DALAM DATABASE", "ks-count-tidakada", "ks-pct-tidakada"],
   ];
   ksMap.forEach(([key, countId, pctId]) => {
     const c = ksCounts[key];
@@ -609,8 +619,13 @@ function applyFiltersAndRender() {
     const ks = String(r.kesimpulan || "").toUpperCase().trim();
     if (fKesimpulan !== "ALL" && ks !== fKesimpulan) return false;
 
+    const stU = String(r.status || "").toUpperCase().trim();
     if (fStatus === "GORONTALO" && r.status !== "Penduduk Kabupaten Gorontalo") return false;
     if (fStatus === "NON_GORONTALO" && r.status !== "Bukan Penduduk Kabupaten Gorontalo") return false;
+    if (fStatus === "MENINGGAL" && !stU.includes("MENINGGAL")) return false;
+    if (fStatus === "GANDA" && !stU.includes("GANDA")) return false;
+    if (fStatus === "NON_AKTIF" && !(stU.includes("TIDAK AKTIF") || stU.includes("NON AKTIF") || stU.includes("NONAKTIF"))) return false;
+    if (fStatus === "TIDAK_ADA" && !(stU.includes("TIDAK DITEMUKAN") || stU.includes("TIDAK TERDAPAT") || stU.includes("TIDAK TERDAFTAR"))) return false;
 
     if (fVerifikasi === "DIFF_UNVERIFIED" && (!r.has_diff || r.verified)) return false;
     if (fVerifikasi === "DIFF_ONLY" && !r.has_diff) return false;
@@ -902,8 +917,8 @@ function renderTable() {
         ${kelCellHtml}
         ${kawinCellHtml}
         ${tdCell(rec, rec.alamat, "ALAMAT", "", "alamat")}
-        <td class="num-cell" data-col="rt">${escapeHtml(formatRtRw3Digit(rec.rt, rec.kesimpulan))}</td>
-        <td class="num-cell" data-col="rw">${escapeHtml(formatRtRw3Digit(rec.rw, rec.kesimpulan))}</td>
+        <td class="num-cell" data-col="rt">${escapeHtml(formatRtRw3Digit(rec.rt, rec.kesimpulan, rec.status))}</td>
+        <td class="num-cell" data-col="rw">${escapeHtml(formatRtRw3Digit(rec.rw, rec.kesimpulan, rec.status))}</td>
         ${tdCell(rec, rec.kelurahan, "KELURAHAN", "", "kelurahan")}
         ${tdCell(rec, rec.kecamatan, "KECAMATAN", "", "kecamatan")}
         ${tdCell(rec, rec.kab_kota, "KABUPATEN/KOTA", "", "kab_kota")}
@@ -1004,8 +1019,8 @@ const EXPORT_COL_DEFS = [
   { key: "sts_kawin", header: "STS KAWIN", diffField: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
   { key: "kelamin", header: "KELAMIN", diffField: "KELAMIN", get: (r) => String(r.kelamin || "") },
   { key: "alamat", header: "ALAMAT", diffField: "ALAMAT", get: (r) => String(r.alamat || "") },
-  { key: "rt", header: "RT", diffField: null, get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan) },
-  { key: "rw", header: "RW", diffField: null, get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan) },
+  { key: "rt", header: "RT", diffField: null, get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan, r.status) },
+  { key: "rw", header: "RW", diffField: null, get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan, r.status) },
   { key: "disabilitas", header: "DISABILITAS", diffField: null, get: (r) => String(r.disabilitas || (r.master && r.master.disabilitas) || "") },
   { key: "ektp", header: "EKTP", diffField: null, get: (r) => String(r.ektp || (r.master && r.master.ektp) || "") },
   { key: "keterangan", header: "KETERANGAN", diffField: null, get: (r) => String(r.keterangan || (r.master && r.master.keterangan) || "") },

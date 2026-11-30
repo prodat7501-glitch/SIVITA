@@ -1119,11 +1119,11 @@ body {
   background: var(--red-600);
 }
 
-/* ==================== KARTU REKAP KESIMPULAN (8 MINI CARDS) ==================== */
+/* ==================== KARTU REKAP KESIMPULAN (4 KATEGORI RESMI) ==================== */
 .ks-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: 14px;
 }
 

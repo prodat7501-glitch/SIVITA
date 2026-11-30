@@ -272,7 +272,7 @@
         </article>
       </section>
 
-      <!-- KARTU REKAP KESIMPULAN (OTOMATIS MENGIKUTI KATEGORI DATA / WILAYAH — KLIK UNTUK FILTER) -->
+      <!-- KARTU REKAP KESIMPULAN (4 KATEGORI RESMI — OTOMATIS MENGIKUTI KATEGORI DATA / WILAYAH) -->
       <section class="ks-grid" aria-label="Rekap Kesimpulan">
         <article class="ks-card ks-valid" data-ks-filter="VALID" title="Klik untuk memfilter data VALID">
           <div class="ks-head"><span class="ks-dot"></span><span>VALID</span></div>
@@ -295,39 +295,11 @@
             <span id="ks-pct-ubah" class="ks-pct">0%</span>
           </div>
         </article>
-        <article class="ks-card ks-tms" data-ks-filter="TMS" title="Klik untuk memfilter data TMS (Luar Kab/Prov)">
+        <article class="ks-card ks-tms" data-ks-filter="TMS" title="Klik untuk memfilter data TMS (Luar Kab/Prov, Meninggal, Ganda, Non Aktif, Tidak Ada di DB)">
           <div class="ks-head"><span class="ks-dot"></span><span>TMS</span></div>
           <div class="ks-body">
             <strong id="ks-count-tms" class="ks-value">0</strong>
             <span id="ks-pct-tms" class="ks-pct">0%</span>
-          </div>
-        </article>
-        <article class="ks-card ks-ganda" data-ks-filter="GANDA" title="Klik untuk memfilter data GANDA">
-          <div class="ks-head"><span class="ks-dot"></span><span>GANDA</span></div>
-          <div class="ks-body">
-            <strong id="ks-count-ganda" class="ks-value">0</strong>
-            <span id="ks-pct-ganda" class="ks-pct">0%</span>
-          </div>
-        </article>
-        <article class="ks-card ks-meninggal" data-ks-filter="MENINGGAL" title="Klik untuk memfilter data MENINGGAL">
-          <div class="ks-head"><span class="ks-dot"></span><span>MENINGGAL</span></div>
-          <div class="ks-body">
-            <strong id="ks-count-meninggal" class="ks-value">0</strong>
-            <span id="ks-pct-meninggal" class="ks-pct">0%</span>
-          </div>
-        </article>
-        <article class="ks-card ks-nonaktif" data-ks-filter="NON AKTIF" title="Klik untuk memfilter data NON AKTIF">
-          <div class="ks-head"><span class="ks-dot"></span><span>NON AKTIF</span></div>
-          <div class="ks-body">
-            <strong id="ks-count-nonaktif" class="ks-value">0</strong>
-            <span id="ks-pct-nonaktif" class="ks-pct">0%</span>
-          </div>
-        </article>
-        <article class="ks-card ks-tidakada" data-ks-filter="TIDAK TERDAPAT DALAM DATABASE" title="Klik untuk memfilter data TIDAK TERDAPAT DALAM DATABASE">
-          <div class="ks-head"><span class="ks-dot"></span><span>TIDAK ADA DI DB</span></div>
-          <div class="ks-body">
-            <strong id="ks-count-tidakada" class="ks-value">0</strong>
-            <span id="ks-pct-tidakada" class="ks-pct">0%</span>
           </div>
         </article>
       </section>
@@ -429,15 +401,15 @@
             <option value="ANOMALI">ANOMALI</option>
             <option value="UBAH ALAMAT">UBAH ALAMAT</option>
             <option value="TMS">TMS</option>
-            <option value="GANDA">GANDA</option>
-            <option value="MENINGGAL">MENINGGAL</option>
-            <option value="NON AKTIF">NON AKTIF</option>
-            <option value="TIDAK TERDAPAT DALAM DATABASE">TIDAK TERDAPAT DALAM DATABASE</option>
           </select>
-          <select id="filter-status" class="select-input" title="Filter berdasarkan Status Domisili">
+          <select id="filter-status" class="select-input" title="Filter berdasarkan Status Kependudukan">
             <option value="ALL">Semua Status</option>
             <option value="GORONTALO">Penduduk Kabupaten Gorontalo</option>
             <option value="NON_GORONTALO">Bukan Penduduk Kabupaten Gorontalo</option>
+            <option value="MENINGGAL">MENINGGAL</option>
+            <option value="GANDA">GANDA</option>
+            <option value="NON_AKTIF">NON AKTIF</option>
+            <option value="TIDAK_ADA">TIDAK TERDAPAT DALAM DATABASE</option>
           </select>
           <select id="filter-verifikasi" class="select-input" title="Filter berdasarkan Status Verifikasi">
             <option value="ALL">Semua Verifikasi</option>
@@ -617,10 +589,6 @@
               <option value="ANOMALI">ANOMALI</option>
               <option value="UBAH ALAMAT">UBAH ALAMAT</option>
               <option value="TMS">TMS</option>
-              <option value="GANDA">GANDA</option>
-              <option value="MENINGGAL">MENINGGAL</option>
-              <option value="NON AKTIF">NON AKTIF</option>
-              <option value="TIDAK TERDAPAT DALAM DATABASE">TIDAK TERDAPAT DALAM DATABASE</option>
             </select>
           </div>
         </div>
