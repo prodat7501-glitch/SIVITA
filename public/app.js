@@ -23,6 +23,8 @@ const TABLE_COLUMNS = [
   { key: "rw", label: "RW" },
   { key: "kelurahan", label: "KELURAHAN" },
   { key: "kecamatan", label: "KECAMATAN" },
+  { key: "kecamatan_master", label: "KECAMATAN (BASIS DATA)", defaultHidden: true },
+  { key: "kelurahan_master", label: "KELURAHAN (BASIS DATA)", defaultHidden: true },
   { key: "kab_kota", label: "KABUPATEN/KOTA" },
   { key: "provinsi", label: "PROVINSI" },
   { key: "disabilitas", label: "DISABILITAS" },
@@ -36,7 +38,11 @@ const TABLE_COLUMNS = [
   { key: "status", label: "STATUS" },
 ];
 
-let visibleCols = new Set(TABLE_COLUMNS.map((c) => c.key));
+function getDefaultVisibleCols() {
+  return new Set(TABLE_COLUMNS.filter((c) => !c.defaultHidden).map((c) => c.key));
+}
+
+let visibleCols = getDefaultVisibleCols();
 
 function loadVisibleCols() {
   try {
@@ -45,7 +51,7 @@ function loadVisibleCols() {
       const validKeys = new Set(TABLE_COLUMNS.map((c) => c.key));
       const filtered = saved.filter((k) => validKeys.has(k));
       visibleCols = new Set(filtered);
-      // Tampilkan kolom baru secara otomatis sekali bagi pengguna lama
+      // Tampilkan kolom baru secara otomatis sekali bagi pengguna lama (kecuali yang defaultHidden)
       let changed = false;
       if (!localStorage.getItem("sivita_cols_migrated_dpid")) {
         visibleCols.add("dpid");
@@ -61,7 +67,7 @@ function loadVisibleCols() {
       return;
     }
   } catch {}
-  visibleCols = new Set(TABLE_COLUMNS.map((c) => c.key));
+  visibleCols = getDefaultVisibleCols();
 }
 
 function saveVisibleCols() {
@@ -921,6 +927,8 @@ function renderTable() {
         <td class="num-cell" data-col="rw">${escapeHtml(formatRtRw3Digit(rec.rw, rec.kesimpulan, rec.status))}</td>
         ${tdCell(rec, rec.kelurahan, "KELURAHAN", "", "kelurahan")}
         ${tdCell(rec, rec.kecamatan, "KECAMATAN", "", "kecamatan")}
+        <td data-col="kecamatan_master">${escapeHtml((rec.master && rec.master.kecamatan) || "-")}</td>
+        <td data-col="kelurahan_master">${escapeHtml((rec.master && rec.master.kelurahan) || "-")}</td>
         ${tdCell(rec, rec.kab_kota, "KABUPATEN/KOTA", "", "kab_kota")}
         ${tdCell(rec, rec.provinsi, "PROVINSI", "", "provinsi")}
         <td data-col="disabilitas">${escapeHtml(rec.disabilitas || (rec.master && rec.master.disabilitas) || "-")}</td>
@@ -1010,6 +1018,8 @@ const EXPORT_COL_DEFS = [
   { key: "kab_kota", header: "KABUPATEN", diffField: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
   { key: "kecamatan", header: "KECAMATAN", diffField: "KECAMATAN", get: (r) => String(r.kecamatan || "") },
   { key: "kelurahan", header: "KELURAHAN", diffField: "KELURAHAN", get: (r) => String(r.kelurahan || "") },
+  { key: "kecamatan_master", header: "KECAMATAN_BASIS_DATA", diffField: null, get: (r) => String((r.master && r.master.kecamatan) || "") },
+  { key: "kelurahan_master", header: "KELURAHAN_BASIS_DATA", diffField: null, get: (r) => String((r.master && r.master.kelurahan) || "") },
   { key: "dpid", header: "DPID", diffField: null, get: (r) => String(r.dpid || (r.master && r.master.dpid) || "") },
   { key: "nkk", header: "NKK", diffField: "NKK", get: (r) => String(r.nkk || "") },
   { key: "nik", header: "NIK", diffField: null, get: (r) => String(r.nik || "") },
