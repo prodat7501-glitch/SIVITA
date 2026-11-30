@@ -140,7 +140,7 @@ const $ = (id) => document.getElementById(id);
 
 function shouldNormalizeRtRw(kesimpulan) {
   const k = String(kesimpulan || "").toUpperCase().trim();
-  return k === "VALID" || k === "ANOMALI";
+  return k === "VALID" || k === "ANOMALI" || k === "UBAH ALAMAT" || k === "TMS";
 }
 
 function formatRtRw3Digit(val, kesimpulan) {
@@ -265,10 +265,19 @@ function isKabupatenGorontalo(kabKota, prov) {
   return k === "GORONTALO" || k === "KABGORONTALO" || k === "KABUPATENGORONTALO";
 }
 
+function classifyKesimpulanFromDiffs(diffs) {
+  if (!diffs || !diffs.length) return "VALID";
+  const fields = new Set(diffs.map((d) => d.field));
+  if (fields.has("KABUPATEN/KOTA") || fields.has("PROVINSI")) return "TMS";
+  if (fields.has("KELURAHAN") || fields.has("KECAMATAN")) return "UBAH ALAMAT";
+  return "ANOMALI";
+}
+
 function enrichKabProvDiffs(records) {
   return records.map((rec) => {
     const ks = String(rec.kesimpulan || "").toUpperCase().trim();
-    if (ks !== "VALID" && ks !== "ANOMALI") {
+    const isCardStatus = ks === "VALID" || ks === "ANOMALI" || ks === "UBAH ALAMAT" || ks === "TMS";
+    if (!isCardStatus) {
       // Untuk status non-kartu (MENINGGAL, GANDA, NON AKTIF, TIDAK TERDAPAT DALAM DATABASE),
       // lengkapi seluruh elemen yang kosong langsung dari Basis Data (Sheet1)
       const m = rec.master || {};
@@ -313,7 +322,7 @@ function enrichKabProvDiffs(records) {
     const computedStatus = isKabupatenGorontalo(rec.kab_kota, rec.provinsi)
       ? "Penduduk Kabupaten Gorontalo"
       : "Bukan Penduduk Kabupaten Gorontalo";
-    return { ...rec, diffs, has_diff: hasDiff, kesimpulan: hasDiff ? "ANOMALI" : "VALID", status: computedStatus };
+    return { ...rec, diffs, has_diff: hasDiff, kesimpulan: classifyKesimpulanFromDiffs(diffs), status: computedStatus };
   });
 }
 
@@ -397,10 +406,12 @@ function updateKpis() {
   $("kpi-diff-sub").textContent = `${diffUnverified.toLocaleString("id-ID")} belum dicek • ${diffVerified.toLocaleString("id-ID")} sudah dicek`;
   $("kpi-diff-bar").style.width = `${pct(diff)}%`;
 
-  // Update 6 Kartu Rekap Kesimpulan (VALID, ANOMALI, GANDA, MENINGGAL, NON AKTIF, TIDAK TERDAPAT DALAM DATABASE)
+  // Update 8 Kartu Rekap Kesimpulan (VALID, ANOMALI, UBAH ALAMAT, TMS, GANDA, MENINGGAL, NON AKTIF, TIDAK ADA DI DB)
   const ksCounts = {
     VALID: 0,
     ANOMALI: 0,
+    "UBAH ALAMAT": 0,
+    TMS: 0,
     GANDA: 0,
     MENINGGAL: 0,
     "NON AKTIF": 0,
@@ -416,6 +427,8 @@ function updateKpis() {
   const ksMap = [
     ["VALID", "ks-count-valid", "ks-pct-valid"],
     ["ANOMALI", "ks-count-anomali", "ks-pct-anomali"],
+    ["UBAH ALAMAT", "ks-count-ubah", "ks-pct-ubah"],
+    ["TMS", "ks-count-tms", "ks-pct-tms"],
     ["GANDA", "ks-count-ganda", "ks-pct-ganda"],
     ["MENINGGAL", "ks-count-meninggal", "ks-pct-meninggal"],
     ["NON AKTIF", "ks-count-nonaktif", "ks-pct-nonaktif"],
@@ -664,6 +677,12 @@ function renderKesimpulanPill(ksText) {
   }
   if (k === "ANOMALI") {
     return `<span class="status-pill status-luar">ANOMALI</span>`;
+  }
+  if (k === "UBAH ALAMAT") {
+    return `<span class="status-pill status-ubah">UBAH ALAMAT</span>`;
+  }
+  if (k === "TMS") {
+    return `<span class="status-pill status-alert">TMS</span>`;
   }
   return `<span class="status-pill status-alert">${escapeHtml(k || "-")}</span>`;
 }
