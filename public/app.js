@@ -25,6 +25,7 @@ const TABLE_COLUMNS = [
   { key: "kab_kota", label: "KABUPATEN/KOTA" },
   { key: "provinsi", label: "PROVINSI" },
   { key: "updated_at", label: "UPDATED_AT" },
+  { key: "dpid", label: "DPID" },
   { key: "kategori_data", label: "KATEGORI DATA" },
   { key: "kesimpulan", label: "KESIMPULAN" },
   { key: "status", label: "STATUS" },
@@ -39,6 +40,12 @@ function loadVisibleCols() {
       const validKeys = new Set(TABLE_COLUMNS.map((c) => c.key));
       const filtered = saved.filter((k) => validKeys.has(k));
       visibleCols = new Set(filtered);
+      // Tampilkan kolom baru DPID secara otomatis sekali bagi pengguna lama
+      if (!localStorage.getItem("sivita_cols_migrated_dpid")) {
+        visibleCols.add("dpid");
+        localStorage.setItem("sivita_cols_migrated_dpid", "1");
+        saveVisibleCols();
+      }
       return;
     }
   } catch {}
@@ -565,6 +572,7 @@ function applyFiltersAndRender() {
         r.provinsi,
         r.status,
         r.kesimpulan,
+        r.dpid || (r.master && r.master.dpid) || "",
         r.kategori_data,
       ]
         .join(" ")
@@ -837,6 +845,7 @@ function renderTable() {
         ${tdCell(rec, rec.kab_kota, "KABUPATEN/KOTA", "", "kab_kota")}
         ${tdCell(rec, rec.provinsi, "PROVINSI", "", "provinsi")}
         <td class="num-cell" data-col="updated_at">${escapeHtml(rec.updated_at || "-")}</td>
+        <td class="num-cell" data-col="dpid">${escapeHtml(rec.dpid || (rec.master && rec.master.dpid) || "-")}</td>
         <td data-col="kategori_data">${escapeHtml(rec.kategori_data || "-")}</td>
         <td data-col="kesimpulan">${renderKesimpulanPill(rec.kesimpulan)}</td>
         <td data-col="status">${renderStatusPill(rec.status)}</td>
@@ -912,27 +921,33 @@ function closeProfileModal() {
   $("profile-modal").classList.add("hidden");
 }
 
-/* ==================== EXPORT CSV & EXCEL (SESUAI FILTER & KOLOM AKTIF) ==================== */
+/* ==================== EXPORT CSV & EXCEL (SESUAI FILTER, KOLOM AKTIF & PENANDA MERAH) ==================== */
 const EXPORT_COL_DEFS = [
-  { key: "provinsi", header: "PROVINSI", get: (r) => String(r.provinsi || "") },
-  { key: "kab_kota", header: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
-  { key: "kecamatan", header: "KECAMATAN", get: (r) => String(r.kecamatan || "") },
-  { key: "kelurahan", header: "KELURAHAN", get: (r) => String(r.kelurahan || "") },
-  { key: "nkk", header: "NKK", get: (r) => String(r.nkk || "") },
-  { key: "nik", header: "NIK", get: (r) => String(r.nik || "") },
-  { key: "nama", header: "NAMA", get: (r) => String(r.nama || "") },
-  { key: "tempat_lahir", header: "TEMPAT_LAHIR", get: (r) => String(r.tempat_lahir || "") },
-  { key: "tanggal_lahir", header: "TANGGAL_LAHIR", get: (r) => String(r.tanggal_lahir || "") },
-  { key: "sts_kawin", header: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
-  { key: "kelamin", header: "KELAMIN", get: (r) => String(r.kelamin || "") },
-  { key: "alamat", header: "ALAMAT", get: (r) => String(r.alamat || "") },
-  { key: "rt", header: "RT", get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan) },
-  { key: "rw", header: "RW", get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan) },
-  { key: "updated_at", header: "UPDATED_AT", get: (r) => String(r.updated_at || "") },
-  { key: "kategori_data", header: "KATEGORI_DATA", get: (r) => String(r.kategori_data || "") },
-  { key: "status", header: "STATUS", get: (r) => String(r.status || "") },
-  { key: "kesimpulan", header: "KESIMPULAN", get: (r) => String(r.kesimpulan || "") },
+  { key: "dpid", header: "DPID", diffField: null, get: (r) => String(r.dpid || (r.master && r.master.dpid) || "") },
+  { key: "provinsi", header: "PROVINSI", diffField: "PROVINSI", get: (r) => String(r.provinsi || "") },
+  { key: "kab_kota", header: "KABUPATEN/KOTA", diffField: "KABUPATEN/KOTA", get: (r) => String(r.kab_kota || "") },
+  { key: "kecamatan", header: "KECAMATAN", diffField: "KECAMATAN", get: (r) => String(r.kecamatan || "") },
+  { key: "kelurahan", header: "KELURAHAN", diffField: "KELURAHAN", get: (r) => String(r.kelurahan || "") },
+  { key: "nkk", header: "NKK", diffField: "NKK", get: (r) => String(r.nkk || "") },
+  { key: "nik", header: "NIK", diffField: null, get: (r) => String(r.nik || "") },
+  { key: "nama", header: "NAMA", diffField: "NAMA", get: (r) => String(r.nama || "") },
+  { key: "tempat_lahir", header: "TEMPAT_LAHIR", diffField: "TEMPAT_LAHIR", get: (r) => String(r.tempat_lahir || "") },
+  { key: "tanggal_lahir", header: "TANGGAL_LAHIR", diffField: "TANGGAL_LAHIR", get: (r) => String(r.tanggal_lahir || "") },
+  { key: "sts_kawin", header: "STS_KAWIN", diffField: "STS_KAWIN", get: (r) => String(r.sts_kawin || "") },
+  { key: "kelamin", header: "KELAMIN", diffField: "KELAMIN", get: (r) => String(r.kelamin || "") },
+  { key: "alamat", header: "ALAMAT", diffField: "ALAMAT", get: (r) => String(r.alamat || "") },
+  { key: "rt", header: "RT", diffField: null, get: (r) => formatRtRw3Digit(r.rt, r.kesimpulan) },
+  { key: "rw", header: "RW", diffField: null, get: (r) => formatRtRw3Digit(r.rw, r.kesimpulan) },
+  { key: "updated_at", header: "UPDATED_AT", diffField: null, get: (r) => String(r.updated_at || "") },
+  { key: "kategori_data", header: "KATEGORI_DATA", diffField: null, get: (r) => String(r.kategori_data || "") },
+  { key: "status", header: "STATUS", diffField: null, get: (r) => String(r.status || "") },
+  { key: "kesimpulan", header: "KESIMPULAN", diffField: null, get: (r) => String(r.kesimpulan || "") },
 ];
+
+function getActiveExportDefs() {
+  const activeDefs = EXPORT_COL_DEFS.filter((c) => visibleCols.has(c.key));
+  return activeDefs.length > 0 ? activeDefs : EXPORT_COL_DEFS;
+}
 
 function getActiveFilterSummary() {
   const tags = [];
@@ -974,10 +989,7 @@ function buildExportFilename(ext) {
 }
 
 function getExportRows() {
-  // Hormati pilihan 'Atur Kolom' jika operator menyembunyikan sebagian kolom; jika 0 kolom dipilih, ekspor seluruh kolom
-  const activeDefs = EXPORT_COL_DEFS.filter((c) => visibleCols.has(c.key));
-  const defsToUse = activeDefs.length > 0 ? activeDefs : EXPORT_COL_DEFS;
-
+  const defsToUse = getActiveExportDefs();
   return filteredRecords.map((r) => {
     const obj = {};
     defsToUse.forEach((c) => {
@@ -1007,19 +1019,64 @@ function downloadCsv() {
 }
 
 function downloadExcel() {
-  const rows = getExportRows();
-  if (!rows.length) return showBanner("Tidak ada data yang cocok dengan filter untuk diunduh.", true);
+  if (!filteredRecords.length) return showBanner("Tidak ada data yang cocok dengan filter untuk diunduh.", true);
   if (typeof XLSX === "undefined") {
-    return showBanner("Library Excel (SheetJS) belum termuat. Silakan coba Download CSV.", true);
+    return showBanner("Library Excel belum termuat. Silakan coba Download CSV.", true);
   }
-  const ws = XLSX.utils.json_to_sheet(rows);
+
+  const defsToUse = getActiveExportDefs();
+  const allCols = [...defsToUse, { key: "verifikasi", header: "VERIFIKASI", diffField: null, get: (r) => String(r.verified_info || "") }];
+
+  const headerStyle = {
+    font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 },
+    fill: { fgColor: { rgb: "0B3D2E" } },
+    alignment: { horizontal: "center", vertical: "center" },
+  };
+  const diffCellStyle = {
+    font: { bold: true, color: { rgb: "DC2626" }, sz: 10 },
+    fill: { fgColor: { rgb: "FEE2E2" } },
+  };
+  const normalCellStyle = {
+    font: { color: { rgb: "0F172A" }, sz: 10 },
+  };
+
+  const aoa = [allCols.map((c) => c.header)];
+  filteredRecords.forEach((r) => {
+    aoa.push(allCols.map((c) => c.get(r)));
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  // Terapkan gaya header + warna tulisan merah pada elemen yang berbeda dengan Basis Data
+  for (let colIdx = 0; colIdx < allCols.length; colIdx++) {
+    const hdrAddr = XLSX.utils.encode_cell({ r: 0, c: colIdx });
+    if (ws[hdrAddr]) ws[hdrAddr].s = headerStyle;
+  }
+
+  filteredRecords.forEach((rec, rowIdx) => {
+    const diffFields = new Set((rec.diffs || []).map((d) => d.field));
+    allCols.forEach((colDef, colIdx) => {
+      const addr = XLSX.utils.encode_cell({ r: rowIdx + 1, c: colIdx });
+      const cell = ws[addr];
+      if (!cell) return;
+      // Pastikan seluruh nilai disimpan sebagai teks agar NIK/NKK/DPID/RT/RW tidak rusak di Excel
+      cell.t = "s";
+      cell.v = String(cell.v ?? "");
+      cell.s = colDef.diffField && diffFields.has(colDef.diffField) ? diffCellStyle : normalCellStyle;
+    });
+  });
+
+  ws["!cols"] = allCols.map((c) => ({
+    wch: Math.max(c.header.length + 3, c.key === "alamat" || c.key === "nama" ? 24 : c.key === "nik" || c.key === "nkk" ? 19 : 14),
+  }));
+
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Hasil_DWH");
   const fname = buildExportFilename("xlsx");
   XLSX.writeFile(wb, fname);
   const tags = getActiveFilterSummary();
   const filterNote = tags.length ? ` (${tags.join(" • ")})` : " (Semua Data)";
-  showBanner(`Berhasil mengunduh ${rows.length.toLocaleString("id-ID")} data Excel${filterNote}.`);
+  showBanner(`Berhasil mengunduh ${filteredRecords.length.toLocaleString("id-ID")} data Excel dengan penanda merah${filterNote}.`);
 }
 
 /* ==================== EVENT LISTENERS ==================== */
